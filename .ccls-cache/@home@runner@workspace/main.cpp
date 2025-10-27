@@ -1,106 +1,91 @@
 #include <iostream>
-#include <random>
 #include <string>
+#include <fstream>
+#include <iomanip>
 #include <limits>
-  std::string getplayerchoice();
-  std::string getcomputerchoice();
-  int determineroundwinner(const std::string& player, const std::string& computer); 
-  void updateScores(int& playerScore, int& computerScore, int Winner);
-  void determinetournamentwinner(int playerscore, int computerscore);
 
-  int main() {
-    int playerscore = 0;
-    int computerscore = 0;
-     std::cout<< "welcome to the rock,paper, scissor tournament! \n";
-    while (true){
-      std::string playerChoice= getplayerchoice();
-      
-      if(playerChoice=="quit"){
-        break;
-      }
-      std::string computerChoice = getcomputerchoice();
-      std::cout<< "computer chose: " << computerChoice << " "<< "\n";
+const int Num_test_scores=5;
 
-      int winner = determineroundwinner(playerChoice, computerChoice);
+const int MAX_STUDENTS = 25;
 
-      if (winner == 0){
-        std::cout << "It's a tie!\n";
-      }
-        else if (winner == 1){
-          std::cout << "You won this round!\n";
-        }
-        else{
-          std::cout << " The computer won this round!\n";
-          }
-  updateScores( playerscore,computerscore,winner);
-      std::cout<< "current score: player" << playerscore << "computer" << computerscore << "\n"; 
-  }
-determinetournamentwinner( playerscore, computerscore);
-    std::cout << "\n\nPress Enter to exit the program..." << std::endl;
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-    std::cin.get(); 
-      return 0;
-}
+int readData(std::ifstream& inputfile, std::string names[], int scores[][Num_test_scores]);
+void calculateAverags(const int scores[][Num_test_scores], double averages[], int Num_students);
+char calculatelettergrade (double average);
+void produceReport(const std::string names[], const int scores[][Num_test_scores], const double averages[], int Num_students);
+int main() {
+  std::string names[MAX_STUDENTS];
 
-std::string getplayerchoice() {
-  std::string choice;
-  while(true){
-    std::cout << " enter your choice: rock, paper, or scissors, or quit \n";
-    std::cout << ">";
-    std::cin>> choice;
-
-      if(choice == "rock" || choice == "paper" || choice == "scissors"|| choice=="quit"){
-    return choice;
-  }else{std::cout << "invalid choice, try again \n";}
-    }
-  }
-std::string getcomputerchoice() {
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_int_distribution<> distrib(1,3);
-
-  int choiceNum = distrib(gen);
-
-  if(choiceNum ==1) return "rock";
-  if(choiceNum ==2) return "paper";
-  if(choiceNum ==3) return "scissors";
-
-  return "error";
-
-}
-int determineroundwinner(const std::string& player, const std::string& computer){
-  if(player == computer){
-    return 0;
-  }
-
-  if((player == "rock" && computer == "scissors") ||
-    (player == "paper" && computer == "rock") ||
-    (player == "scissors" && computer == "paper")){
+  int scores[MAX_STUDENTS][Num_test_scores];
+  double  averages[MAX_STUDENTS];
+    int num_students = 0;
+  std::ifstream inputfile;inputfile.open("studentgrades.txt");
+ 
+  if (!inputfile.is_open()) {
+    std::cout << "Error opening file" << std::endl;
     return 1;
-  }
-  return 2;
-  }
-  void updateScores(int& playerScore, int& computerScore, int winner){
-    if (winner== 1) {
-      playerScore++;
     }
-    else if (winner== 2) {
-      computerScore++;
-    }
+  
+  num_students=readData(inputfile,names,scores);
+  inputfile.close();
+  
+  std::cout << "successfully read " << num_students << " students record from file" << std::endl;
+  calculateAverags(scores,averages,num_students);
+  std::cout<< "successfully calculated averages" << std::endl;
+  produceReport(names,scores,averages,num_students);
+  return 0;
+}
+int readData(std::ifstream& inputfile, std::string names[], int scores[][Num_test_scores]){
+int studentindex=0;
+while(inputfile>>names[studentindex]&&studentindex<MAX_STUDENTS){
+for(int scoreindex=0; scoreindex<Num_test_scores; ++scoreindex){
 
+  inputfile>>scores[studentindex][scoreindex];
+}
+  studentindex++;
+}
+  return studentindex;
+}
+void calculateAverags(const int scores[][Num_test_scores], double averages[], int Num_students){
+
+  for(int i=0; i<Num_students; ++i){
+    double sum=0;
+
+    for(int j=0l; j<Num_test_scores; ++j){
+      sum+=scores[i][j];
+    }
+    averages[i]=sum/static_cast<double>(Num_test_scores);
+}
+}
+char calculatelettergrade (double average){
+  if(average>=90){
+    return 'A';
   }
+  else if (average>80){
+    return 'B';
+  }
+  else if (average>=70){
+    return 'C';
+  }
+    else if (average>=60){
+    return 'D';
+  }
+  else{
+    return 'F';
+  }
+}
+void produceReport(const std::string names[], const int scores[][Num_test_scores], const double averages[], int Num_students){
+ std::cout<<"Student Report"<<std::endl;
+  std::cout<<"-------------"<<std::endl;
+  std::cout<<std::left<<std::setw(15)<<"STUDENT"<<
+      std::setw(10)<<"average"<<
+      std::setw(10)<<"grade"<<std::endl;
+for (int i=0; i<Num_students; ++i){
+  char grade=calculatelettergrade(averages[i]);
 
-    void determinetournamentwinner(int playerScore, int computerScore){
-      std::cout << "\n--- Tournament Results ---\n";
-      std::cout << "Final Score:\n";
-      std::cout << "Player: " << playerScore << "\n";
-      std::cout << "Computer: " << computerScore << "\n";
-
-      if (playerScore > computerScore) {
-        std::cout << "Congratulations! You won the tournament!\n";
-      } else if (playerScore < computerScore) {
-        std::cout << "Sorry, the computer won the tournament.\n";
-      }else{
-        std::cout << "The tournament is a tie!\n";
-      }
-    }
+  std::cout<<std::left<<std::setw(15)<<names[i]<<
+    std::fixed<<std::setprecision(2)<<std::setw(10)<<averages[i]<<
+    std::setw(10)<<grade<<std::endl;
+}
+  std::cout<<"-------------"<<std::endl;
+    std::cout<<"END OF REPORT"<<std::endl;
+}
